@@ -16,7 +16,7 @@ module producer_consumer;
             pkt.data_id = i;
             pkt.payload = $random();
             if (packet_mailbox.try_put(pkt)) begin
-                $display("[%0t] Producer: Sent Packet ID %0d, Payload %0h", $time, pkt.data_id, pkt_payload);
+                $display("[%0t] Producer: Sent Packet ID %0d, Payload %0h", $time, pkt.data_id, pkt.payload);
             end else begin
                 $display("[%0t] Producer: Mailbox full, could not send Packet ID %0d", $time, pkt.data_id);
             end

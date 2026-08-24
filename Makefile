@@ -5,29 +5,39 @@ TOP := test
 BUILD_DIR := $(CURDIR)/build
 LOG_DIR := $(CURDIR)/log
 
+FILELIST += $(CURDIR)/package/pkg_101.sv
 FILELIST += $(shell find $(CURDIR)/interface -name "*.sv")
 FILELIST += $(shell find $(CURDIR)/source -name "*.sv")
 FILELIST += $(shell find $(CURDIR)/testbench -name "*.sv")
+
+EW_O := | grep -iE "Error:|Warning:" --color=auto || true
+EWHL := | grep -iE "Error:|Warning:|" --color=auto
 
 $(BUILD_DIR) $(LOG_DIR):
 	@echo -e "\033[1;33m>\033[0m Creating $@ directory..."
 	@mkdir -p $@
 	@echo "*" > $@/.gitignore
 
-$(BUILD_DIR)/simulation.out:
+$(BUILD_DIR)/snap_$(TOP):
 	@make -s $(BUILD_DIR)
 	@make -s $(LOG_DIR)
 	@echo -e "\033[1;33m>\033[0m Compiling $(TOP)..."
-	@iverilog -g2012 -s $(TOP) -o $(BUILD_DIR)/simulation.out $(FILELIST) \
-		-log $(LOG_DIR)/iverilog_$(shell date +%Y%m%d_%H%M%S).log
+	@cd $(BUILD_DIR) && xvlog -sv $(FILELIST) -log $(LOG_DIR)/xvlog_$(shell date +%Y%m%d_%H%M%S).log $(EW_O)
+	@cd $(BUILD_DIR) && xelab $(TOP) -s snap_$(TOP) -debug all -log $(LOG_DIR)/xelab_$(TOP)_$(shell date +%Y%m%d_%H%M%S).log $(EW_O)
+	@echo "" > $(BUILD_DIR)/snap_$(TOP)
 
 .PHONY: run
 run:
-	@make -s $(BUILD_DIR)/simulation.out
+	@make -s $(BUILD_DIR)/snap_$(TOP)
 	@echo -e "\033[1;33m>\033[0m Running $(TOP)..."
-	@vvp $(BUILD_DIR)/simulation.out
+	@cd $(BUILD_DIR) && xsim snap_$(TOP) -runall -log $(LOG_DIR)/xsim_$(TOP)_$(shell date +%Y%m%d_%H%M%S).log $(EWHL)
+
+.PHONY: all
+all:
+	@make -s clean
+	@make -s run
 
 .PHONY: clean
 clean:
+	@echo -e "\033[1;33m>\033[0m Cleaning $(BUILD_DIR) and $(LOG_DIR) directories."
 	@rm -rf $(BUILD_DIR) $(LOG_DIR)
-	@echo -e "\033[1;33m>\033[0m Cleaned $(BUILD_DIR) and $(LOG_DIR) directories.
